@@ -1,0 +1,75 @@
+# Databricks Asset Bundle — Manufacturing OEE reference
+#
+# Deploy:
+#   databricks bundle validate --target dev
+#   databricks bundle deploy   --target dev
+#
+# Targets: dev (current user's workspace) | prod (production workspace).
+bundle:
+  name: databricks-manufacturing-oee
+
+variables:
+  catalog:
+    description: Unity Catalog name (one catalog, three schemas — bronze/silver/gold)
+    default: manufacturing_oee
+  schema_label:
+    description: Schema label — becomes <label>_bronze / _silver / _gold
+    default: demo
+
+include:
+  - resources/jobs/*.yaml
+  - resources/pipelines/*.yaml
+  - resources/lakeflow_connect/*.yaml
+
+resources:
+  jobs:
+    setup_catalog:
+      name: oee-setup-catalog
+      tasks:
+        - task_key: create_catalog
+          notebook_task:
+            notebook_path: ./notebooks/00_setup/00_create_catalog_and_schema.py
+            base_parameters:
+              catalog: ${var.catalog}
+              base_schema: ${var.schema_label}
+        - task_key: load_reference
+          depends_on: [{ task_key: create_catalog }]
+          notebook_task:
+            notebook_path: ./notebooks/00_setup/01_load_reference_data.py
+            base_parameters:
+              catalog: ${var.catalog}
+              schema_silver: ${var.schema_label}_silver
+
+    oee_batch_run:
+      name: oee-batch-run
+      tasks:
+        - task_key: ingest_autoloader
+          notebook_task:
+            notebook_path: ./notebooks/01_ingestion/ingest_streaming_autoloader.py
+        - task_key: silver_equipment
+          depends_on: [{ task_key: ingest_autoloader }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze_to_silver/silver_equipment_events.py
+        - task_key: silver_downtime
+          depends_on: [{ task_key: silver_equipment }]
+          notebook_task:
+            notebook_path: ./notebooks/02_bronze_to_silver/silver_downtime_classification.py
+        - task_key: gold_oee
+          depends_on: [{ task_key: silver_downtime }]
+          notebook_task:
+            notebook_path: ./notebooks/03_silver_to_gold/gold_oee_by_shift.py
+        - task_key: gold_pareto
+          depends_on: [{ task_key: silver_downtime }]
+          notebook_task:
+            notebook_path: ./notebooks/03_silver_to_gold/gold_downtime_pareto.py
+
+targets:
+  dev:
+    mode: development
+    default: true
+    # Host is picked up from your --profile flag or DATABRICKS_HOST env var.
+  prod:
+    mode: production
+    permissions:
+      - level: CAN_MANAGE
+        group_name: data-platform-admins

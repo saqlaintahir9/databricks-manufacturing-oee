@@ -1,0 +1,21 @@
+question_id,question,expected_table,difficulty,notes
+Q01,What was the OEE for each line yesterday?,gold.oee_by_shift,easy,Tests basic filter + select
+Q02,Show me the top 5 causes of unplanned downtime on Line 2 last week.,gold.downtime_pareto,easy,Tests group + order + limit
+Q03,Which shift on Line 1 had the lowest OEE in the last 7 days?,gold.oee_by_shift,medium,Tests ordering + filtering across composite keys
+Q04,What is the average first-pass yield by line for the last month?,gold.first_pass_yield,easy,Tests time-window aggregation
+Q05,Compare Performance (P) for Line 3 between morning and evening shifts last week.,gold.oee_by_shift,medium,Tests pivot/comparison
+Q06,How many planned changeovers happened on each line in May?,silver.downtime_incidents,medium,Tests classification filter
+Q07,What was the total scrap count on Line 2 yesterday?,gold.oee_by_shift,easy,Tests single metric
+Q08,Which alarm code drove the most downtime minutes last month?,gold.downtime_pareto,medium,Tests sum + rank
+Q09,Show OEE trend for Line 1 over the last 30 days.,gold.oee_by_shift,medium,Tests time-series rendering
+Q10,Find shifts where availability dropped below 70% in the past week.,gold.oee_by_shift,medium,Tests threshold filter
+Q11,Calculate the dollar impact of a 5-point OEE improvement on Line 3 last week assuming $50/unit margin.,gold.oee_by_shift,hard,Tests business math + arithmetic
+Q12,Which machines on Line 2 had the longest single downtime incident this quarter?,silver.downtime_incidents,hard,Tests max + window
+Q13,How does Line 1's OEE compare to world-class (85%) on average?,gold.oee_by_shift,medium,Tests benchmark comparison
+Q14,Compare OEE Monday-to-Friday vs weekends for Line 3 last month.,gold.oee_by_shift,hard,Tests dayofweek classification
+Q15,What's the correlation between motor current spikes and unplanned downtime on Line 1?,"silver.equipment_events, silver.downtime_incidents",hard,Tests join + temporal correlation
+Q16,Which SKU on Line 2 had the highest scrap rate last week?,"gold.oee_by_shift, silver.quality_inspections",hard,Tests cross-table join
+Q17,Show me OEE month-over-month change for each line this year.,gold.oee_by_shift,hard,Tests lag/lead window
+Q18,How many incidents were 'Material starvation upstream' on Line 1 this month vs last month?,silver.downtime_incidents,medium,Tests filter by description + month grouping
+Q19,What's the average duration of a 'Filler low pressure' incident?,silver.downtime_incidents,easy,Tests average duration
+Q20,Was OEE on Line 3 better last week than the week before?,gold.oee_by_shift,medium,Tests period-over-period comparison

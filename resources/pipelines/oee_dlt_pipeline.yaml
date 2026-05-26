@@ -1,0 +1,21 @@
+resources:
+  pipelines:
+    oee_dlt:
+      name: oee-dlt-pipeline
+      catalog: ${var.catalog}
+      target: ${var.schema_label}_silver       # DLT writes Silver+Gold into one schema; bronze schema separate
+      development: true
+      photon: true
+      continuous: false                          # set true once you trust expectations
+      libraries:
+        - notebook:
+            path: ../../notebooks/05_orchestration/dlt_pipeline.py
+      configuration:
+        oee.catalog: ${var.catalog}
+        oee.schema_bronze: ${var.schema_label}_bronze
+        oee.schema_silver: ${var.schema_label}_silver
+      clusters:
+        - label: default
+          autoscale:
+            min_workers: 1
+            max_workers: 4

@@ -1,0 +1,11 @@
+alarm_code,description,category,classification
+A001,Filler low pressure,filler,unplanned
+A002,Capper torque out of range,capper,unplanned
+A003,Label feed jam,labeler,unplanned
+A004,Palletizer arm fault,palletizer,unplanned
+A005,Conveyor E-stop,conveyor,unplanned
+A006,Vision system reject,quality,unplanned
+A007,Material starvation upstream,material,unplanned
+A008,Bottle jam at outfeed,conveyor,unplanned
+A009,Cap supply empty,material,unplanned
+A010,Scheduled changeover,planned,planned
