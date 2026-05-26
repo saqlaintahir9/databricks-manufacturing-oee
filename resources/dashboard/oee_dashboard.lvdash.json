@@ -1,0 +1,265 @@
+{
+  "datasets": [
+    {
+      "name": "ds_oee_summary",
+      "displayName": "OEE summary",
+      "queryLines": [
+        "SELECT ROUND(AVG(oee), 4) AS avg_oee, ",
+        "       ROUND(AVG(availability), 4) AS avg_availability, ",
+        "       ROUND(AVG(performance), 4) AS avg_performance, ",
+        "       ROUND(AVG(quality), 4) AS avg_quality ",
+        "FROM manufacturing_oee.demo_gold.oee_by_shift"
+      ]
+    },
+    {
+      "name": "ds_oee_trend",
+      "displayName": "OEE trend",
+      "queryLines": [
+        "SELECT shift_date, line_id, ROUND(oee, 4) AS oee ",
+        "FROM manufacturing_oee.demo_gold.oee_by_shift ",
+        "ORDER BY shift_date, line_id"
+      ]
+    },
+    {
+      "name": "ds_pareto",
+      "displayName": "Downtime Pareto (top 5)",
+      "queryLines": [
+        "SELECT CONCAT(line_id, ' · ', description) AS cause, ",
+        "       SUM(total_downtime_s) AS downtime_s, ",
+        "       SUM(incident_count) AS incidents ",
+        "FROM manufacturing_oee.demo_gold.downtime_pareto ",
+        "GROUP BY line_id, description ",
+        "ORDER BY downtime_s DESC ",
+        "LIMIT 5"
+      ]
+    },
+    {
+      "name": "ds_oee_detail",
+      "displayName": "OEE detail by shift",
+      "queryLines": [
+        "SELECT shift_date, shift_id, line_id, availability, performance, quality, oee, ",
+        "       run_seconds, ppt_s, total_count, scrap_count ",
+        "FROM manufacturing_oee.demo_gold.oee_by_shift ",
+        "ORDER BY shift_date DESC, line_id"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_main",
+      "displayName": "Plant View",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "title",
+            "multilineTextboxSpec": {
+              "lines": ["## Manufacturing OEE — Real-Time Plant View"]
+            }
+          },
+          "position": {"x": 0, "y": 0, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "subtitle",
+            "multilineTextboxSpec": {
+              "lines": ["Availability × Performance × Quality across all production lines. World-class ≥ 85%."]
+            }
+          },
+          "position": {"x": 0, "y": 1, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "kpi-oee",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_oee_summary",
+                "fields": [{"name": "avg_oee", "expression": "`avg_oee`"}],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "avg_oee", "displayName": "OEE", "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}}
+              },
+              "frame": {"showTitle": true, "title": "Avg OEE"}
+            }
+          },
+          "position": {"x": 0, "y": 2, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi-availability",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_oee_summary",
+                "fields": [{"name": "avg_availability", "expression": "`avg_availability`"}],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "avg_availability", "displayName": "Availability", "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}}
+              },
+              "frame": {"showTitle": true, "title": "Availability"}
+            }
+          },
+          "position": {"x": 2, "y": 2, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "kpi-quality",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_oee_summary",
+                "fields": [{"name": "avg_quality", "expression": "`avg_quality`"}],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {"fieldName": "avg_quality", "displayName": "Quality", "format": {"type": "number-percent", "decimalPlaces": {"type": "max", "places": 1}}}
+              },
+              "frame": {"showTitle": true, "title": "Quality"}
+            }
+          },
+          "position": {"x": 4, "y": 2, "width": 2, "height": 3}
+        },
+        {
+          "widget": {
+            "name": "header-charts",
+            "multilineTextboxSpec": {
+              "lines": ["### Trends · Downtime"]
+            }
+          },
+          "position": {"x": 0, "y": 5, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "trend-oee",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_oee_trend",
+                "fields": [
+                  {"name": "shift_date", "expression": "`shift_date`"},
+                  {"name": "line_id", "expression": "`line_id`"},
+                  {"name": "oee", "expression": "`oee`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {"fieldName": "shift_date", "scale": {"type": "temporal"}, "displayName": "Shift date"},
+                "y": {"fieldName": "oee", "scale": {"type": "quantitative"}, "displayName": "OEE"},
+                "color": {"fieldName": "line_id", "scale": {"type": "categorical"}, "displayName": "Line"}
+              },
+              "frame": {"showTitle": true, "title": "OEE trend by line"},
+              "mark": {"colors": ["#FF3621", "#00A972", "#FFAB00"]}
+            }
+          },
+          "position": {"x": 0, "y": 6, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "pareto-downtime",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_pareto",
+                "fields": [
+                  {"name": "cause", "expression": "`cause`"},
+                  {"name": "downtime_s", "expression": "`downtime_s`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "cause", "scale": {"type": "categorical", "sort": {"by": "y-reversed"}}, "displayName": "Cause"},
+                "y": {"fieldName": "downtime_s", "scale": {"type": "quantitative"}, "displayName": "Downtime (seconds)"},
+                "label": {"show": true}
+              },
+              "frame": {"showTitle": true, "title": "Top 5 unplanned downtime causes"},
+              "mark": {"colors": ["#FF3621"]}
+            }
+          },
+          "position": {"x": 3, "y": 6, "width": 3, "height": 5}
+        },
+        {
+          "widget": {
+            "name": "header-detail",
+            "multilineTextboxSpec": {
+              "lines": ["### Detail"]
+            }
+          },
+          "position": {"x": 0, "y": 11, "width": 6, "height": 1}
+        },
+        {
+          "widget": {
+            "name": "detail-table",
+            "queries": [{
+              "name": "main_query",
+              "query": {
+                "datasetName": "ds_oee_detail",
+                "fields": [
+                  {"name": "shift_date", "expression": "`shift_date`"},
+                  {"name": "shift_id", "expression": "`shift_id`"},
+                  {"name": "line_id", "expression": "`line_id`"},
+                  {"name": "availability", "expression": "`availability`"},
+                  {"name": "performance", "expression": "`performance`"},
+                  {"name": "quality", "expression": "`quality`"},
+                  {"name": "oee", "expression": "`oee`"},
+                  {"name": "run_seconds", "expression": "`run_seconds`"},
+                  {"name": "ppt_s", "expression": "`ppt_s`"},
+                  {"name": "total_count", "expression": "`total_count`"},
+                  {"name": "scrap_count", "expression": "`scrap_count`"}
+                ],
+                "disaggregated": true
+              }
+            }],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "shift_date", "displayName": "Date"},
+                  {"fieldName": "shift_id", "displayName": "Shift"},
+                  {"fieldName": "line_id", "displayName": "Line"},
+                  {"fieldName": "availability", "displayName": "Availability"},
+                  {"fieldName": "performance", "displayName": "Performance"},
+                  {"fieldName": "quality", "displayName": "Quality"},
+                  {"fieldName": "oee", "displayName": "OEE"},
+                  {"fieldName": "run_seconds", "displayName": "Run (s)"},
+                  {"fieldName": "ppt_s", "displayName": "PPT (s)"},
+                  {"fieldName": "total_count", "displayName": "Total"},
+                  {"fieldName": "scrap_count", "displayName": "Scrap"}
+                ]
+              },
+              "frame": {"showTitle": true, "title": "OEE by shift (detail)"}
+            }
+          },
+          "position": {"x": 0, "y": 12, "width": 6, "height": 6}
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {"widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"},
+    "applyModeEnabled": false
+  }
+}
